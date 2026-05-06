@@ -9,6 +9,7 @@ __pycache__/
 
 # Archivos de datos pesados
 *.csv
+!REP_COMENTARIO2.csv
 *.xlsx
 *.parquet
 
