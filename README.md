@@ -72,6 +72,7 @@ Sigue estos pasos para generar los modelos de clustering y visualizar los result
 
 ## Sobre los Embeddings y Jaccard
 
-En la carpeta `/jaccard`, se hizo una adaptación sobre el espacio denso para que la distancia matemática Jaccard tuviera sentido sobre incrustaciones semánticas:
-- Los embeddings generados por `paraphrase-multilingual-MiniLM-L12-v2` se binarizan (se vuelven vector de $0$s y $1$s verificando si la activación es mayor a 0).
-- Esto permite usar lógica de conjuntos (intersección / unión) sin perder el poder semántico de la red neuronal.
+En la carpeta `/jaccard`, se hizo una adaptación para que la métrica de Jaccard tenga sentido matemático sobre los vectores semánticos:
+- Primero, el modelo `paraphrase-multilingual-MiniLM-L12-v2` genera los embeddings tradicionales (vectores con números decimales continuos).
+- Luego, estos vectores se **binarizan**: cualquier valor mayor a 0 se convierte en `1` (característica latente presente) y cualquier valor menor o igual a 0 se convierte en `0` (característica ausente).
+- Al transformarlos en vectores binarios, podemos aplicar la lógica de conjuntos (intersección sobre unión) propia de la distancia Jaccard, aprovechando el contexto semántico profundo de la red neuronal en lugar de solo contar palabras aisladas.
