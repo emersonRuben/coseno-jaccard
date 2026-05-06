@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dendrograma Global | Clustering Semántico Jaccard</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>&#x1F333; Dendrograma Global — Centroides</h1>
+    <div class="subtitle">Clustering jerárquico sobre centroides | method=average | metric=jaccard</div>
+  </div>
+  <div class="nav-bar">
+    <a href="../index.html">Inicio (Drill-down)</a>
+    <a href="dendrograma_global.html" class="active">Vista Completa</a>
+  </div>
+  <div class="main">
+    <div class="card" style="margin-bottom:1rem">
+      <p style="color:var(--text-secondary);font-size:0.85rem">
+        Usa scroll para zoom y arrastra para pan. Click en cluster → navega al inicio con drill-down.
+      </p>
+    </div>
+    <div class="card">
+      <div class="dendro-container" id="dendro-global-full" style="min-height:700px;position:relative">
+        <div class="loading"><div class="spinner"></div>Cargando dendrograma global...</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../js/dendrogram.js"></script>
+<script>
+(async function() {
+  try {
+    const r = await fetch('../../output/dendrogramas/global.json');
+    const data = await r.json();
+    DendroRenderer.render('dendro-global-full', data, {
+      height: 800,
+      onClick: (label) => {
+        const cid = parseInt(label.replace('C',''));
+        window.location.href = '../index.html#cluster-' + cid;
+      }
+    });
+  } catch(e) {
+    document.getElementById('dendro-global-full').innerHTML = '<p style="color:#ef4444;padding:1rem">Error: ' + e.message + '</p>';
+  }
+})();
+</script>
+</body>
+</html>

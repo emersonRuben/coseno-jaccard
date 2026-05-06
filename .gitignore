@@ -1,0 +1,23 @@
+# Entornos virtuales
+venv/
+env/
+.env
+
+# Directorios de cache y compilación
+__pycache__/
+*.pyc
+
+# Archivos de datos pesados
+*.csv
+*.xlsx
+*.parquet
+
+# Archivos y directorios generados (outputs del modelo)
+*/output/
+*.npy
+*.json
+!web/**/*.json
+
+# Herramientas del sistema operativo
+.DS_Store
+Thumbs.db

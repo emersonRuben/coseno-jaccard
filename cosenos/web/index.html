@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Clustering Semántico de Comentarios - Dendrograma Interactivo con Distancia Coseno">
+  <title>Clustering Semántico | Dendrograma Coseno</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>&#x1F9E0; Clustering Semántico de Comentarios</h1>
+    <div class="subtitle">MiniBatchKMeans + Distancia Coseno + Dendrograma Jerárquico</div>
+  </div>
+  <!-- Breadcrumb nav -->
+  <div class="nav-bar" id="breadcrumb">
+    <a href="#" class="active" onclick="showGlobal(); return false;">Dendrograma Global</a>
+  </div>
+
+  <div class="main">
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat"><div class="value" id="stat-comments">—</div><div class="label">Comentarios</div></div>
+      <div class="stat"><div class="value" id="stat-clusters">—</div><div class="label">Clusters</div></div>
+      <div class="stat"><div class="value" id="stat-canales">—</div><div class="label">Canales</div></div>
+      <div class="stat"><div class="value" id="stat-method">—</div><div class="label">Métrica</div></div>
+    </div>
+
+    <!-- Search -->
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="card-title">&#x1F50D; Buscar Comentarios</div>
+      <input type="text" id="search-input" class="search-box" placeholder="Escribe para buscar un comentario...">
+      <div id="search-results" class="comment-list" style="margin-top:0.8rem"></div>
+      <div id="vecinos-detail-search" style="margin-top:1rem"></div>
+    </div>
+
+    <!-- GLOBAL VIEW -->
+    <div id="view-global">
+      <div class="card">
+        <div class="card-title">Dendrograma Global <span class="badge" id="badge-centroides">Centroides</span></div>
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:0.8rem">
+          &#x1F4A1; Click en un cluster para explorar su dendrograma local (drill-down)
+        </p>
+        <div class="dendro-container" id="dendro-global" style="min-height:550px;position:relative">
+          <div class="loading"><div class="spinner"></div>Cargando dendrograma global...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUSTER DRILL-DOWN VIEW (hidden initially) -->
+    <div id="view-cluster" style="display:none">
+      <div style="margin-bottom:1rem">
+        <button class="btn" onclick="showGlobal()">&#x2190; Volver al Global</button>
+        <span style="margin-left:1rem;color:var(--text-secondary);font-size:0.9rem" id="cluster-info-text"></span>
+      </div>
+      <div class="split">
+        <div>
+          <div class="card">
+            <div class="card-title" id="cluster-title">Cluster</div>
+            <div class="dendro-container" id="dendro-local" style="min-height:500px;position:relative">
+              <div class="loading"><div class="spinner"></div>Cargando dendrograma del cluster...</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:1rem">
+            <div class="card-title">Comentarios del cluster</div>
+            <div class="comment-list" id="comment-list"></div>
+          </div>
+          <div id="vecinos-detail"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/dendrogram.js"></script>
+<script src="js/vecinos.js"></script>
+<script>
+const BASE = '..';
+let comentariosData = null;
+let clusterInfo = null;
+let vecinosData = null;
+
+async function loadJSON(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error('No encontrado: ' + path);
+  return r.json();
+}
+
+async function init() {
+  try {
+    clusterInfo = await loadJSON(BASE + '/output/cluster_info.json');
+    comentariosData = await loadJSON(BASE + '/output/comentarios.json');
+
+    const totalComments = comentariosData.length;
+    const totalClusters = clusterInfo.length;
+    const canales = [...new Set(comentariosData.map(c => c.canal))].length;
+
+    document.getElementById('stat-comments').textContent = totalComments.toLocaleString();
+    document.getElementById('stat-clusters').textContent = totalClusters;
+    document.getElementById('badge-centroides').textContent = totalClusters + ' Centroides';
+    document.getElementById('stat-canales').textContent = canales;
+    document.getElementById('stat-method').textContent = 'Coseno';
+
+    // Render global dendrogram
+    const globalData = await loadJSON(BASE + '/output/dendrogramas/global.json');
+    DendroRenderer.render('dendro-global', globalData, {
+      onClick: (label, idx) => {
+        const cid = parseInt(label.replace('C', ''));
+        drillIntoCluster(cid);
+      }
+    });
+
+    // Check hash for direct cluster link
+    if (window.location.hash.startsWith('#cluster-')) {
+      const cid = parseInt(window.location.hash.replace('#cluster-', ''));
+      if (!isNaN(cid)) drillIntoCluster(cid);
+    }
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', async (e) => {
+      const q = e.target.value.trim();
+      if (q.length < 2) { document.getElementById('search-results').innerHTML = ''; return; }
+      if (!vecinosData) vecinosData = await loadJSON(BASE + '/output/vecinos.json');
+      const results = VecinosPanel.search(q, vecinosData, 15);
+      let html = '';
+      results.forEach(r => {
+        html += '<div class="comment-item" onclick="showSearchVecino(' + r.id + ')">'
+          + '<strong>#' + r.id + '</strong> [C' + (comentariosData[r.id]?.cluster) + '] ' + escapeHtml(r.texto)
+          + '</div>';
+      });
+      document.getElementById('search-results').innerHTML = html || '<p style="padding:1rem;color:var(--text-muted)">Sin resultados</p>';
+    });
+
+  } catch(e) {
+    console.error(e);
+    document.querySelector('.main').innerHTML = '<div class="card"><p style="color:var(--danger)">Error: ' + e.message + '. Ejecuta primero 02_clustering_dendrograma.py</p></div>';
+  }
+}
+
+async function drillIntoCluster(cid) {
+  document.getElementById('view-global').style.display = 'none';
+  document.getElementById('view-cluster').style.display = 'block';
+  window.location.hash = 'cluster-' + cid;
+
+  // Update breadcrumb
+  document.getElementById('breadcrumb').innerHTML =
+    '<a href="#" onclick="showGlobal(); return false;">Dendrograma Global</a>' +
+    '<a class="active">Cluster ' + cid + '</a>';
+
+  document.getElementById('cluster-title').textContent = 'Cluster ' + cid;
+  document.getElementById('cluster-info-text').textContent = 'Cargando...';
+
+  // Show comments from this cluster right away
+  const filtered = comentariosData.filter(c => c.cluster === cid);
+  const list = document.getElementById('comment-list');
+  list.innerHTML = filtered.slice(0, 200).map(c =>
+    '<div class="comment-item" onclick="showVecino(' + c.id + ',\'vecinos-detail\')">'
+    + '<strong>#' + c.id + '</strong> ' + escapeHtml(c.texto.slice(0, 100))
+    + '</div>'
+  ).join('');
+  if (filtered.length > 200) {
+    list.innerHTML += '<p style="padding:0.5rem;color:var(--text-muted)">... y ' + (filtered.length - 200) + ' más</p>';
+  }
+
+  document.getElementById('cluster-info-text').textContent = filtered.length.toLocaleString() + ' comentarios';
+
+  // Try loading the local dendrogram JSON
+  try {
+    const data = await loadJSON(BASE + '/output/dendrogramas/clusters/cluster_' + cid + '.json');
+
+    let infoText = data.total_size.toLocaleString() + ' comentarios';
+    if (data.sampled) infoText += ' (muestra de ' + data.n_leaves.toLocaleString() + ')';
+    document.getElementById('cluster-info-text').textContent = infoText;
+
+    DendroRenderer.render('dendro-local', data, {
+      height: Math.max(500, data.n_leaves * 2.5),
+      onClick: async (label, idx) => {
+        const commentId = data.comment_ids ? data.comment_ids[idx] : null;
+        if (commentId !== null && commentId !== undefined) {
+          await showVecino(commentId, 'vecinos-detail');
+        }
+      }
+    });
+  } catch(e) {
+    // Cluster exists but has too few comments for a dendrogram
+    console.warn('No dendrogram for cluster', cid, e.message);
+    document.getElementById('dendro-local').innerHTML =
+      '<div style="padding:2rem;text-align:center;color:var(--text-muted)">'
+      + '<p style="font-size:1.2rem;margin-bottom:0.5rem">📊</p>'
+      + '<p>Este cluster tiene <strong>' + filtered.length + '</strong> comentarios.</p>'
+      + '<p style="font-size:0.82rem;margin-top:0.5rem;color:var(--text-muted)">'
+      + (filtered.length < 3
+        ? 'Muy pocos comentarios para generar un dendrograma.'
+        : 'No se encontró el archivo de dendrograma para este cluster.')
+      + '</p></div>';
+  }
+}
+
+function showGlobal() {
+  document.getElementById('view-global').style.display = 'block';
+  document.getElementById('view-cluster').style.display = 'none';
+  document.getElementById('breadcrumb').innerHTML =
+    '<a href="#" class="active" onclick="showGlobal(); return false;">Dendrograma Global</a>';
+  window.location.hash = '';
+}
+
+async function showVecino(id, containerId) {
+  if (!vecinosData) vecinosData = await loadJSON(BASE + '/output/vecinos.json');
+  VecinosPanel.show(containerId, id, vecinosData);
+  document.getElementById(containerId).scrollIntoView({ behavior: 'smooth' });
+}
+
+async function showSearchVecino(id) {
+  await showVecino(id, 'vecinos-detail-search');
+}
+
+function escapeHtml(t) {
+  const d = document.createElement('div'); d.textContent = t; return d.innerHTML;
+}
+
+init();
+</script>
+</body>
+</html>
