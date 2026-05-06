@@ -15,31 +15,56 @@ Los directorios principales (`/cosenos` y `/jaccard`) comparten una estructura s
 
 > **Nota:** La carpeta `output/` y el archivo `comentarios_limpios.csv` se generarán automáticamente al ejecutar los scripts y no están subidos al repositorio debido a su tamaño.
 
-## Requisitos
+## Requisitos e Instalación
 
-El proyecto requiere **Python 3.8+**. Para instalar las dependencias necesarias:
+El proyecto requiere **Python 3.8+**. Te recomendamos usar un entorno virtual para aislar las dependencias:
 
 ```bash
-pip install pandas numpy scikit-learn scipy sentence-transformers torch
+# 1. Crear entorno virtual
+python -m venv venv
+
+# 2. Activar entorno
+# En Windows:
+venv\Scripts\activate
+# En Linux/Mac:
+source venv/bin/activate
+
+# 3. Instalar dependencias
+pip install -r requirements.txt
 ```
 
-## Ejecución del Pipeline
+*(En caso de no tener el `requirements.txt`, puedes instalar manualmente: `pip install pandas numpy scikit-learn scipy sentence-transformers torch`)*
 
-Para cualquiera de los métodos (Cosenos o Jaccard), el proceso es el mismo:
+## Ejecución del Proyecto
 
-1. Ingresa a la carpeta del método:
+Sigue estos pasos para generar los modelos de clustering y visualizar los resultados:
+
+1. **Preparar los Datos de Entrada**: 
+   Asegúrate de colocar tu archivo de datos dentro de la carpeta del método elegido (por ejemplo, `jaccard/`). Si ya tienes la data limpia, nómbrala `comentarios_limpios.csv`. Si tienes datos crudos, ponlos ahí para que el ETL los tome.
+
+2. **Ingresar a la carpeta del método** (Ejemplo con Jaccard):
    ```bash
-   cd cosenos
+   cd jaccard
    ```
-2. (Opcional) Ejecuta el ETL si tienes un archivo fuente crudo:
+
+3. **(Opcional) Ejecutar el proceso de limpieza (ETL)**:
+   Si necesitas limpiar y estandarizar datos crudos, ejecuta el script ETL:
    ```bash
    python 01_etl.py
    ```
-3. Ejecuta el clustering principal. **Advertencia:** Esta etapa puede tomar tiempo dependiendo de la capacidad de cómputo de la GPU/CPU, ya que se encarga de crear el modelo, generar embeddings, y calcular los dendrogramas:
+
+4. **Ejecutar el Clustering Principal**:
+   Este script cargará el texto, generará los embeddings utilizando IA (modelos de lenguaje), calculará las distancias, encontrará el número óptimo de agrupaciones y construirá la jerarquía (dendrogramas).
    ```bash
    python 02_clustering_dendrograma.py
    ```
-4. Los resultados se guardarán en `output/`. Puedes visualizar la aplicación web abriendo `web/index.html` en tu navegador.
+   > **⚠️ Advertencia:** Este paso puede demorar desde unos minutos hasta horas dependiendo del volumen de datos (miles de filas) y si cuentas con aceleración por hardware (GPU).
+
+5. **Visualización Interactiva**:
+   Una vez que el script de Python diga "Pipeline completado", se habrán generado todos los archivos necesarios en la subcarpeta `output/`. Para interactuar con los resultados:
+   - Ve a la subcarpeta `web/` de tu método (por ejemplo, `jaccard/web/`).
+   - Abre el archivo **`index.html`** dando doble clic (se abrirá en tu navegador web como Chrome o Edge).
+   - Desde la interfaz, podrás navegar por la vista global de clústers, analizar el dendrograma interactivo, entrar a cada grupo específico, y explorar palabras clave o vecinos más cercanos de los comentarios.
 
 ## Sobre los Embeddings y Jaccard
 
