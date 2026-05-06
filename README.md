@@ -37,34 +37,38 @@ pip install -r requirements.txt
 
 ## Ejecución del Proyecto
 
-Sigue estos pasos para generar los modelos de clustering y visualizar los resultados:
+Sigue estos pasos para generar los modelos de clustering y visualizar los resultados. Puedes elegir correr el pipeline de Cosenos o el de Jaccard:
 
 1. **Preparar los Datos de Entrada**: 
-   Asegúrate de colocar tu archivo de datos dentro de la carpeta del método elegido (por ejemplo, `jaccard/`). Si ya tienes la data limpia, nómbrala `comentarios_limpios.csv`. Si tienes datos crudos, ponlos ahí para que el ETL los tome.
+   Asegúrate de que el archivo de datos crudos se llame `REP_COMENTARIO2.csv` y esté en la **raíz del proyecto** (carpeta `Dendograma/`).
 
-2. **Ingresar a la carpeta del método** (Ejemplo con Jaccard):
+2. **Elegir el método e ingresar a su carpeta** (Ejemplo con Jaccard):
    ```bash
+   # Para ejecutar el método Jaccard:
    cd jaccard
+   
+   # O si prefieres el método tradicional de Cosenos:
+   # cd cosenos
    ```
 
-3. **(Opcional) Ejecutar el proceso de limpieza (ETL)**:
-   Si necesitas limpiar y estandarizar datos crudos, ejecuta el script ETL:
+3. **Ejecutar el proceso de limpieza (ETL)**:
+   Ejecuta el script ETL para limpiar y estandarizar los datos crudos. Este tomará el archivo de la raíz y generará un `comentarios_limpios.csv` dentro de la carpeta del método.
    ```bash
    python 01_etl.py
    ```
 
 4. **Ejecutar el Clustering Principal**:
-   Este script cargará el texto, generará los embeddings utilizando IA (modelos de lenguaje), calculará las distancias, encontrará el número óptimo de agrupaciones y construirá la jerarquía (dendrogramas).
+   Este script cargará el texto limpio, generará los embeddings utilizando IA (`paraphrase-multilingual-MiniLM-L12-v2`), calculará las distancias, encontrará el número óptimo de agrupaciones y construirá la jerarquía.
    ```bash
    python 02_clustering_dendrograma.py
    ```
-   > **⚠️ Advertencia:** Este paso puede demorar desde unos minutos hasta horas dependiendo del volumen de datos (miles de filas) y si cuentas con aceleración por hardware (GPU).
+   > **⚠️ Advertencia:** Este paso puede demorar desde unos minutos hasta horas dependiendo del volumen de datos y si cuentas con aceleración por hardware (GPU).
 
 5. **Visualización Interactiva**:
-   Una vez que el script de Python diga "Pipeline completado", se habrán generado todos los archivos necesarios en la subcarpeta `output/`. Para interactuar con los resultados:
+   Una vez que el script finalice (mostrará "Pipeline completado"), se habrán generado todos los archivos JSON necesarios en la subcarpeta `output/`.
    - Ve a la subcarpeta `web/` de tu método (por ejemplo, `jaccard/web/`).
-   - Abre el archivo **`index.html`** dando doble clic (se abrirá en tu navegador web como Chrome o Edge).
-   - Desde la interfaz, podrás navegar por la vista global de clústers, analizar el dendrograma interactivo, entrar a cada grupo específico, y explorar palabras clave o vecinos más cercanos de los comentarios.
+   - Abre el archivo **`index.html`** dando doble clic para verlo en tu navegador.
+   - Navega por la vista global de clústers, analiza el dendrograma interactivo y explora palabras clave o vecinos más cercanos.
 
 ## Sobre los Embeddings y Jaccard
 
